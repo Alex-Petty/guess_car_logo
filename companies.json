@@ -1,0 +1,12 @@
+[
+    {
+        "name":"companyA",
+        "alias":["companyA", "theBigA", "CA"],
+        "location":"USA"
+    },
+    {
+        "name":"companyB",
+        "alias":["companyB", "theBigB", "corpB"],
+        "location":"Canada"
+    }
+]
