@@ -4,7 +4,12 @@ import logoData from './logos.json' with { type: 'json' };
 const LogoImage = document.getElementById("logoImage");
 const GuessInput = document.getElementById("guessInput");
 const GuessButton = document.getElementById("guessButton");
+const GuessesRemaining = document.getElementById("guessesRemaining");
 const Result = document.getElementById("result");
+
+let guessesRemaining = 4;
+let isPuzzleSolved = false;
+let guessedValues = [];
 
 GuessButton.addEventListener("click", guess);
 
@@ -60,26 +65,44 @@ function getCompanyFromLogo(logo, companiesList){
 function guess(){
     let guessedLogo = GuessInput.value;
 
+    if(guessesRemaining <= 0){
+        return
+    }
+
+    if(isPuzzleSolved == true){
+        return
+    }
+
     if(guessedLogo == ""){
         Result.textContent = "Empty guess";
         return
     }
 
-    let guessResult = isGuessCorrect(companyOfLogo.alias, guessedLogo);
+    if(guessedValues.includes(guessedLogo)){
+        Result.textContent = "Already guessed";
+        return
+    }
 
-    if(guessResult == true){
+    guessedValues.push(guessedLogo);
+
+    if(isGuessCorrect(companyOfLogo.alias, guessedLogo)){
         Result.textContent = "Correct";
+        isPuzzleSolved = true;
     } else {
         Result.textContent = "Incorrect";
+        setGuessesRemaining(guessesRemaining - 1);
     }
 }
 
+function setGuessesRemaining(value){
+    guessesRemaining = value;
+    GuessesRemaining.textContent = "Guesses Remaining: " + value;
 
+}
 
 let selectedLogo = logoData[0]; //temporary replace with select logo function later
 let companyOfLogo = getCompanyFromLogo(selectedLogo, companiesData);
 
-
-
-console.log(selectedLogo);
-console.log(companyOfLogo);
+let logoImagePath = "./Images/" + selectedLogo.image;
+LogoImage.setAttribute("src", logoImagePath);
+setGuessesRemaining(4);
