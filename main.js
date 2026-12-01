@@ -7,10 +7,6 @@ const GuessButton = document.getElementById("guessButton");
 const GuessesRemaining = document.getElementById("guessesRemaining");
 const Result = document.getElementById("result");
 
-let guessesRemaining = 4;
-let isPuzzleSolved = false;
-let guessedValues = [];
-
 GuessButton.addEventListener("click", guess);
 
 class Logo {
@@ -61,11 +57,41 @@ function getCompanyFromLogo(logo, companiesList){
     return null;
 }
 
+function outOfGuesses(){
+    Result.textContent = "Out of guesses :(\n Correct answer: " + companyOfLogo.name;
+}
+
+function setGuessesRemaining(value){
+    guessesRemaining = value;
+    GuessesRemaining.textContent = "Guesses Remaining: " + value;
+}
+
+function dateToTotalDays(day, month, year){
+    const daysInFourYears = 1461;
+    const daysInEachMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+    const yearsPassed = year - 1;
+    let total = (yearsPassed % 4) * 365;
+    total += Math.floor(yearsPassed / 4) * daysInFourYears;
+    total -= Math.floor(yearsPassed / 100);
+    total += Math.floor(yearsPassed / 400);
+
+    for (let i = 0; i < month - 1; i++) {
+        total += daysInEachMonth[i];
+    }
+
+    if ((year % 400 == 0) || ((year % 4 == 0) && (year % 100 != 0)) && month > 2){
+        total += 1;
+    }
+    
+    return total + day;
+}
 
 function guess(){
     let guessedLogo = GuessInput.value;
 
     if(guessesRemaining <= 0){
+        outOfGuesses();
         return
     }
 
@@ -85,24 +111,42 @@ function guess(){
 
     guessedValues.push(guessedLogo);
 
-    if(isGuessCorrect(companyOfLogo.alias, guessedLogo)){
-        Result.textContent = "Correct";
-        isPuzzleSolved = true;
-    } else {
+    if(!isGuessCorrect(companyOfLogo.alias, guessedLogo)){
         Result.textContent = "Incorrect";
         setGuessesRemaining(guessesRemaining - 1);
+
+        if(guessesRemaining == 0){
+            outOfGuesses();
+        }
+
+        return
     }
+
+
+    Result.textContent = "Correct";
+    isPuzzleSolved = true;
 }
 
-function setGuessesRemaining(value){
-    guessesRemaining = value;
-    GuessesRemaining.textContent = "Guesses Remaining: " + value;
+function selectLogo(){
+    var totalLogos = logoData.length;
 
+    var currentDate = new Date(); 
+    var day = dateToTotalDays(currentDate.getDate(), (currentDate.getMonth() + 1), currentDate.getFullYear());
+
+    var logoIndex = day % totalLogos;
+
+    return logoData[logoIndex];
 }
 
-let selectedLogo = logoData[0]; //temporary replace with select logo function later
+let guessesRemaining = 4;
+let isPuzzleSolved = false;
+let guessedValues = [];
+
+let selectedLogo = selectLogo(); //temporary replace with select logo function later
+console.log(selectedLogo);
 let companyOfLogo = getCompanyFromLogo(selectedLogo, companiesData);
 
 let logoImagePath = "./Images/" + selectedLogo.image;
 LogoImage.setAttribute("src", logoImagePath);
+
 setGuessesRemaining(4);
