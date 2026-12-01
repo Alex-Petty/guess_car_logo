@@ -6,8 +6,10 @@ const GuessInput = document.getElementById("guessInput");
 const GuessButton = document.getElementById("guessButton");
 const GuessesRemaining = document.getElementById("guessesRemaining");
 const Result = document.getElementById("result");
+const ClearLocalStorageButton = document.getElementById("clearLocalStorage");
 
 GuessButton.addEventListener("click", guess);
+ClearLocalStorageButton.addEventListener("click", localStorageClear);
 
 class Logo {
     constructor(image, company) {
@@ -22,6 +24,10 @@ class Company{
         this.alias = alias;
         this.location = location;
     }
+}
+
+function localStorageClear(){
+    localStorage.clear();
 }
 
 function cleanString(string){
@@ -64,6 +70,7 @@ function outOfGuesses(){
 function setGuessesRemaining(value){
     guessesRemaining = value;
     GuessesRemaining.textContent = "Guesses Remaining: " + value;
+    localStorage.setItem("guessesRemaining", value);
 }
 
 function dateToTotalDays(day, month, year){
@@ -110,6 +117,7 @@ function guess(){
     }
 
     guessedValues.push(guessedLogo);
+    localStorage.setItem("guessedValues", JSON.stringify(guessedValues));
 
     if(!isGuessCorrect(companyOfLogo.alias, guessedLogo)){
         Result.textContent = "Incorrect";
@@ -125,28 +133,47 @@ function guess(){
 
     Result.textContent = "Correct";
     isPuzzleSolved = true;
+    localStorage.setItem("isPuzzleSolved", true);
 }
 
 function selectLogo(){
-    var totalLogos = logoData.length;
-
-    var currentDate = new Date(); 
-    var day = dateToTotalDays(currentDate.getDate(), (currentDate.getMonth() + 1), currentDate.getFullYear());
-
-    var logoIndex = day % totalLogos;
+    var logoIndex = currentDay % logoData.length;
 
     return logoData[logoIndex];
+}
+
+function newSession(){
+    setGuessesRemaining(4);
+    localStorage.setItem("guessesRemaining", guessesRemaining);
+    localStorage.setItem("isPuzzleSolved", false);
+    localStorage.setItem("guessedValues", JSON.stringify([]));
+    localStorage.setItem("currentDay", currentDay);
+}
+
+function continueSession(){
+    setGuessesRemaining(localStorage.getItem("guessesRemaining"));
+    isPuzzleSolved = localStorage.getItem("isPuzzleSolved");
+    guessedValues = JSON.parse(localStorage.getItem("guessedValues"));
+
+    if(isPuzzleSolved == false && guessesRemaining < 1){
+        outOfGuesses();
+    }
 }
 
 let guessesRemaining = 4;
 let isPuzzleSolved = false;
 let guessedValues = [];
 
+var currentDate = new Date(); 
+let currentDay = dateToTotalDays(currentDate.getDate(), (currentDate.getMonth() + 1), currentDate.getFullYear());
+if(currentDay == localStorage.getItem("currentDay")){
+    continueSession();
+} else {
+    newSession();
+}
+
 let selectedLogo = selectLogo(); //temporary replace with select logo function later
-console.log(selectedLogo);
 let companyOfLogo = getCompanyFromLogo(selectedLogo, companiesData);
 
 let logoImagePath = "./Images/" + selectedLogo.image;
 LogoImage.setAttribute("src", logoImagePath);
-
-setGuessesRemaining(4);
