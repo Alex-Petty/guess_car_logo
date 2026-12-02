@@ -8,21 +8,16 @@ const GuessesRemaining = document.getElementById("guessesRemaining");
 const Result = document.getElementById("result");
 const ClearLocalStorageButton = document.getElementById("clearLocalStorage");
 
-GuessButton.addEventListener("click", guess);
-ClearLocalStorageButton.addEventListener("click", localStorageClear);
+const TotalGuesses = 4;
 
-class Logo {
-    constructor(image, company) {
-      this.image = image;
-      this.company = company;
-    }
-}
-
-class Company{
-    constructor(name, alias, location){
-        this.name = name;
-        this.alias = alias;
-        this.location = location;
+class GameState {
+    constructor(guessedValues, selectedCompany, selectedLogo, isPuzzleSolved, currentDay) {
+      this.guessedValues = guessedValues;
+      this.guessesRemaining = TotalGuesses - guessedValues.length;
+      this.selectedCompany = selectedCompany;
+      this.selectedLogo = selectedLogo;
+      this.isPuzzleSolved = isPuzzleSolved;
+      this.currentDay = currentDay;
     }
 }
 
@@ -59,18 +54,17 @@ function getCompanyFromLogo(logo, companiesList){
         }
     }
 
-
     return null;
 }
 
 function outOfGuesses(){
-    Result.textContent = "Out of guesses :(\n Correct answer: " + companyOfLogo.name;
+    Result.textContent = "Out of guesses :(\n Correct answer: " + gameState.companyOfLogo.name;
 }
 
 function setGuessesRemaining(value){
-    guessesRemaining = value;
+    gameState.guessesRemaining = value;
     GuessesRemaining.textContent = "Guesses Remaining: " + value;
-    localStorage.setItem("guessesRemaining", value);
+    saveGameState();
 }
 
 function dateToTotalDays(day, month, year){
@@ -87,7 +81,7 @@ function dateToTotalDays(day, month, year){
         total += daysInEachMonth[i];
     }
 
-    if ((year % 400 == 0) || ((year % 4 == 0) && (year % 100 != 0)) && month > 2){
+    if (((yearsPassed % 400 == 0) || ((yearsPassed % 4 == 0) && (yearsPassed % 100 != 0))) && month > 2){
         total += 1;
     }
     
@@ -97,12 +91,12 @@ function dateToTotalDays(day, month, year){
 function guess(){
     let guessedLogo = GuessInput.value;
 
-    if(guessesRemaining <= 0){
+    if(gameState.guessesRemaining <= 0){
         outOfGuesses();
         return
     }
 
-    if(isPuzzleSolved == true){
+    if(gameState.isPuzzleSolved == true){
         return
     }
 
@@ -111,19 +105,22 @@ function guess(){
         return
     }
 
-    if(guessedValues.includes(guessedLogo)){
+    guessedLogo = cleanString(guessedLogo);
+
+    if(gameState.guessedValues.includes(guessedLogo)){
         Result.textContent = "Already guessed";
         return
     }
 
-    guessedValues.push(guessedLogo);
-    localStorage.setItem("guessedValues", JSON.stringify(guessedValues));
+    gameState.guessedValues.push(guessedLogo);
+    saveGameState();
 
-    if(!isGuessCorrect(companyOfLogo.alias, guessedLogo)){
+
+    if(!isGuessCorrect(gameState.selectedCompany.alias, guessedLogo)){
         Result.textContent = "Incorrect";
-        setGuessesRemaining(guessesRemaining - 1);
+        setGuessesRemaining(gameState.guessesRemaining - 1);
 
-        if(guessesRemaining == 0){
+        if(gameState.guessesRemaining == 0){
             outOfGuesses();
         }
 
@@ -132,48 +129,64 @@ function guess(){
 
 
     Result.textContent = "Correct";
-    isPuzzleSolved = true;
+    gameState.isPuzzleSolved = true;
     localStorage.setItem("isPuzzleSolved", true);
 }
 
-function selectLogo(){
+function selectLogo(currentDay){
     var logoIndex = currentDay % logoData.length;
 
     return logoData[logoIndex];
 }
 
-function newSession(){
-    setGuessesRemaining(4);
-    localStorage.setItem("guessesRemaining", guessesRemaining);
-    localStorage.setItem("isPuzzleSolved", false);
-    localStorage.setItem("guessedValues", JSON.stringify([]));
-    localStorage.setItem("currentDay", currentDay);
-}
-
-function continueSession(){
-    setGuessesRemaining(localStorage.getItem("guessesRemaining"));
-    isPuzzleSolved = localStorage.getItem("isPuzzleSolved");
-    guessedValues = JSON.parse(localStorage.getItem("guessedValues"));
-
-    if(isPuzzleSolved == false && guessesRemaining < 1){
-        outOfGuesses();
+function saveGameState(){
+    try {
+        localStorage.setItem('gameState', JSON.stringify(gameState));
+    } catch (error) {
+        
     }
 }
 
-let guessesRemaining = 4;
-let isPuzzleSolved = false;
-let guessedValues = [];
+function newSession(currentDay){
+    let isPuzzleSolved = false;
+    let guessedValues = [];
+    let selectedLogo = selectLogo(currentDay); 
+    let selectedCompany = getCompanyFromLogo(selectedLogo, companiesData);
 
-var currentDate = new Date(); 
-let currentDay = dateToTotalDays(currentDate.getDate(), (currentDate.getMonth() + 1), currentDate.getFullYear());
-if(currentDay == localStorage.getItem("currentDay")){
-    continueSession();
-} else {
-    newSession();
+    gameState = new GameState(guessedValues, selectedCompany, selectedLogo, isPuzzleSolved, currentDay);
+
+    setGuessesRemaining(TotalGuesses);
 }
 
-let selectedLogo = selectLogo(); //temporary replace with select logo function later
-let companyOfLogo = getCompanyFromLogo(selectedLogo, companiesData);
 
-let logoImagePath = "./Images/" + selectedLogo.image;
-LogoImage.setAttribute("src", logoImagePath);
+function init(){
+    let currentDate = new Date(); 
+    let currentDay = dateToTotalDays(currentDate.getDate(), (currentDate.getMonth() + 1), currentDate.getFullYear());
+
+    try {
+        var storedGameState = JSON.parse(localStorage.getItem('gameState'));
+    } catch (error) {
+        var storedGameState = null;
+    }
+
+    if(storedGameState == null){
+        newSession(currentDay);
+    } else if (currentDay != storedGameState.currentDay){
+        newSession(currentDay);
+    } else {
+        gameState = structuredClone(storedGameState)
+    }
+
+    let logoImagePath = "./images/" + gameState.selectedLogo.image;
+    LogoImage.setAttribute("src", logoImagePath);
+
+    saveGameState();
+
+    GuessButton.addEventListener("click", guess);
+    ClearLocalStorageButton.addEventListener("click", localStorageClear);
+}
+
+var gameState = null;
+init();
+
+
