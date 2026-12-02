@@ -58,7 +58,7 @@ function getCompanyFromLogo(logo, companiesList){
 }
 
 function outOfGuesses(){
-    Result.textContent = "Out of guesses :(\n Correct answer: " + gameState.companyOfLogo.name;
+    Result.textContent = "Out of guesses :(\n Correct answer: " + gameState.selectedCompany.name;
 }
 
 function setGuessesRemaining(value){
@@ -128,9 +128,9 @@ function guess(){
     }
 
 
-    Result.textContent = "Correct";
+    Result.textContent = "Correct, the logo is of a " + gameState.selectedCompany.name;
     gameState.isPuzzleSolved = true;
-    localStorage.setItem("isPuzzleSolved", true);
+    saveGameState();
 }
 
 function selectLogo(currentDay){
@@ -158,6 +158,18 @@ function newSession(currentDay){
     setGuessesRemaining(TotalGuesses);
 }
 
+function continueSession(storedGameState){
+    gameState = structuredClone(storedGameState);
+
+    setGuessesRemaining(gameState.guessesRemaining);
+
+    if(gameState.isPuzzleSolved == true){
+        Result.textContent = "You have already solved this logo today! \n For the logo " + gameState.selectedCompany.name;
+    } else if(gameState.guessesRemaining < 1){
+        outOfGuesses();
+    }
+}
+
 
 function init(){
     let currentDate = new Date(); 
@@ -175,6 +187,7 @@ function init(){
         newSession(currentDay);
     } else {
         gameState = structuredClone(storedGameState)
+        continueSession(storedGameState)
     }
 
     let logoImagePath = "./images/" + gameState.selectedLogo.image;
