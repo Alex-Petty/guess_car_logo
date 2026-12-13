@@ -7,6 +7,7 @@ const GuessButton = document.getElementById("guessButton");
 const GuessesRemaining = document.getElementById("guessesRemaining");
 const Result = document.getElementById("result");
 const ClearLocalStorageButton = document.getElementById("clearLocalStorage");
+const GuessInputData = document.getElementById("guessInputData");
 
 const TotalGuesses = 4;
 
@@ -170,6 +171,16 @@ function continueSession(storedGameState){
     }
 }
 
+function fillGuessDataList(){
+    for(let companyNum = 0; companyNum < companiesData.length; companyNum++){
+        for(let aliasNum = 0; aliasNum < companiesData[companyNum].alias.length; aliasNum++){
+            const newOption = document.createElement("option");
+            newOption.value = companiesData[companyNum].alias[aliasNum];
+            GuessInputData.appendChild(newOption);
+        }
+    }
+}
+
 
 function init(){
     let currentDate = new Date(); 
@@ -197,6 +208,8 @@ function init(){
 
     GuessButton.addEventListener("click", guess);
     ClearLocalStorageButton.addEventListener("click", localStorageClear);
+
+    fillGuessDataList();
 }
 
 var gameState = null;
