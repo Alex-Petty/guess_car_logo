@@ -60,6 +60,8 @@ function getCompanyFromLogo(logo, companiesList){
 
 function outOfGuesses(){
     Result.textContent = "Out of guesses :(\n Correct answer: " + gameState.selectedCompany.name;
+    GuessInput.disabled = true;
+    GuessButton.disabled = true;
 }
 
 function setGuessesRemaining(value){
@@ -101,6 +103,8 @@ function guess(){
         return
     }
 
+    GuessInput.focus();
+
     if(guessedLogo == ""){
         Result.textContent = "Empty guess";
         return
@@ -131,6 +135,8 @@ function guess(){
 
     Result.textContent = "Correct, the logo is of a " + gameState.selectedCompany.name;
     gameState.isPuzzleSolved = true;
+    GuessInput.disabled = true;
+    GuessButton.disabled = true;
     saveGameState();
 }
 
@@ -166,6 +172,8 @@ function continueSession(storedGameState){
 
     if(gameState.isPuzzleSolved == true){
         Result.textContent = "You have already solved this logo today! \n For the logo " + gameState.selectedCompany.name;
+        GuessInput.disabled = true;
+        GuessButton.disabled = true;
     } else if(gameState.guessesRemaining < 1){
         outOfGuesses();
     }
